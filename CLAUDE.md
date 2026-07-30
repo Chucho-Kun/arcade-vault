@@ -24,16 +24,11 @@ npx skills@latest add Klerith/fernando-skills
 ```
 Check for `/spec` and `/spec-impl` commands/skills before starting feature work — specs should drive implementation rather than ad-hoc coding.
 
-## Commands
-
-```bash
-npm run dev      # start dev server (Next.js, App Router)
-npm run build    # production build
-npm run start    # run production build
-npm run lint     # ESLint (flat config: eslint-config-next core-web-vitals + typescript)
-```
-
 There is no test setup in this repository yet.
+
+## Skills
+
+Usa siempre /frontend-desing para diseñar la interfaz de usuario
 
 ## Architecture
 
