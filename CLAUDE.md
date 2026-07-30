@@ -16,7 +16,7 @@ Heed deprecation notices found in these docs. Do not assume App Router conventio
 
 ## Project
 
-Arcade Vault (`app/globals.css`, README in Spanish): a planned platform for playing games online and competing for the highest score. The codebase is currently just the default `create-next-app` scaffold (App Router, TypeScript, Tailwind CSS v4) — no vault/arcade-specific features, routes, or data layer exist yet.
+Arcade Vault (`app/globals.css`, README in Spanish): a planned platform for playing games online and competing for the highest score. The `create-next-app` scaffold has been reskinned with the arcade theme (see Architecture below), but no vault/arcade-specific routes, components, or data layer exist yet — `app/auth/`, `app/salon/`, `app/juegos/[id]/jugar/`, `components/`, and `lib/` are present on disk as empty placeholder directories.
 
 The README states this project follows **Spec Driven Design**, built around `/spec` and `/spec-impl` workflows/skills from https://github.com/Klerith/fernando-skills, installed via:
 ```bash
@@ -28,11 +28,13 @@ There is no test setup in this repository yet.
 
 ## Skills
 
-Usa siempre /frontend-desing para diseñar la interfaz de usuario
+Usa siempre /frontend-design para diseñar la interfaz de usuario
 
 ## Architecture
 
-- **App Router** under `app/`: `app/layout.tsx` defines the root HTML shell (Geist Sans/Mono fonts, full-height flex layout), `app/page.tsx` is the home route.
+- **App Router** under `app/`: `app/layout.tsx` defines the root HTML shell (Press Start 2P pixel font + JetBrains Mono, full-height flex layout via `.av-main`), `app/page.tsx` is the current placeholder home route (a "welcome screen" hero, to be replaced by the actual game library).
+- `app/globals.css` holds the full arcade/CRT design system (custom `--av-*` tokens, `.av-*` component classes for nav, cards, player HUD, hall of fame, etc.) ported from `references/resources/templates/styles.css`. There are no `dark:` variants — the theme is a single fixed dark palette.
+- `references/resources/templates/` is a static React (UMD/Babel) prototype of the full app (biblioteca, detalle, reproductor, auth, salón de la fama screens) — the reference implementation to port into the App Router, not part of the running app itself.
 - Path alias `@/*` maps to the repo root (`tsconfig.json`).
-- Styling via Tailwind CSS v4 through `@tailwindcss/postcss` (see `postcss.config.mjs`), with dark-mode variants used throughout (`dark:` classes).
+- Styling via Tailwind CSS v4 through `@tailwindcss/postcss` (see `postcss.config.mjs`).
 - `next.config.ts` currently has no custom configuration.
