@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Static UMD/Babel prototype, not part of the Next.js app (see CLAUDE.md).
+    "references/**",
   ]),
 ]);
 

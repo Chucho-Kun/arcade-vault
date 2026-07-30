@@ -1,6 +1,6 @@
 # SPEC 01 — MVP visual de las 5 pantallas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** Ninguno (primera spec del proyecto)
 > **Fecha:** 2026-07-30
 > **Objetivo:** Portar la apariencia completa de las 5 pantallas del prototipo (biblioteca, detalle, reproductor, auth, salón de la fama) al App Router con datos estáticos, sin ninguna interactividad de negocio real.
