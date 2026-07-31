@@ -2,10 +2,7 @@ import Link from "next/link";
 import FloatingSilhouettes from "@/components/FloatingSilhouettes";
 import MiniGameCard from "@/components/MiniGameCard";
 import ScrollReveal from "@/components/ScrollReveal";
-import { GAMES } from "@/lib/games";
-
-type TickerRow = { p: string; g: string; s: number; t: string; c: "cyan" | "magenta" | "yellow" | "green" };
-type TopPlayerRow = { r: number; p: string; s: number };
+import { getGames, getLatestScores, getTopPlayers } from "@/lib/queries";
 
 const FEATURES: { i: "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET"; t: string; d: string; c: string }[] = [
   { i: "GAMEPAD", t: "JUEGOS CLÁSICOS", d: "Arkanoid, Tetris, Snake y muchos más. Los mejores arcades de todos los tiempos en un solo lugar.", c: "cyan" },
@@ -18,24 +15,6 @@ const STATS = [
   { n: "12+", u: "JUEGOS", s: "Y CONTANDO" },
   { n: "MILES", u: "DE PARTIDAS", s: "JUGADAS CADA DÍA" },
   { n: "GLOBAL", u: "RANKING", s: "COMPITE CON EL MUNDO" },
-];
-
-const TICKER: TickerRow[] = [
-  { p: "NEONFOX", g: "Caída", s: 184220, t: "hace 2 min", c: "magenta" },
-  { p: "PX_KAI", g: "Glotón", s: 96400, t: "hace 5 min", c: "yellow" },
-  { p: "Z3R0COOL", g: "Invasores", s: 54190, t: "hace 8 min", c: "green" },
-  { p: "VAULT_07", g: "Rocas", s: 41200, t: "hace 12 min", c: "cyan" },
-  { p: "GLITCHA", g: "Bloque Buster", s: 28450, t: "hace 18 min", c: "cyan" },
-  { p: "ARKADYA", g: "Serpentina", s: 7820, t: "hace 24 min", c: "green" },
-  { p: "CYBER_LU", g: "Ranaria", s: 18900, t: "hace 31 min", c: "yellow" },
-];
-
-const TOP_PLAYERS: TopPlayerRow[] = [
-  { r: 1, p: "NEONFOX", s: 312840 },
-  { r: 2, p: "PX_KAI", s: 248110 },
-  { r: 3, p: "M00NRYU", s: 196720 },
-  { r: 4, p: "VAULT_07", s: 154300 },
-  { r: 5, p: "GLITCHA", s: 138900 },
 ];
 
 function FeatureIcon({ kind }: { kind: "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET" }) {
@@ -77,7 +56,13 @@ function FeatureIcon({ kind }: { kind: "GAMEPAD" | "FREE" | "TROPHY" | "ROCKET" 
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const [games, ticker, topPlayers] = await Promise.all([
+    getGames(),
+    getLatestScores(7),
+    getTopPlayers(5),
+  ]);
+
   return (
     <div className="home fade-in">
       <ScrollReveal />
@@ -133,7 +118,7 @@ export default function Home() {
           <div className="section-rule"></div>
         </div>
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map((g) => (
+          {games.slice(0, 6).map((g) => (
             <MiniGameCard key={g.id} game={g} />
           ))}
         </div>
@@ -168,12 +153,12 @@ export default function Home() {
               <div className="ac-title pixel">▸ ÚLTIMAS PUNTUACIONES</div>
             </div>
             <div className="ticker">
-              {TICKER.map((r, i) => (
+              {ticker.map((r, i) => (
                 <div key={i} className="tick-row" style={{ animationDelay: `${i * 60}ms` }}>
-                  <span className={"tk-p neon-" + r.c}>{r.p}</span>
-                  <span className="tk-mid">▸ {r.g}</span>
-                  <span className="tk-s">+{r.s.toLocaleString("es-ES")}</span>
-                  <span className="tk-t">{r.t}</span>
+                  <span className={"tk-p neon-" + r.color}>{r.player}</span>
+                  <span className="tk-mid">▸ {r.game}</span>
+                  <span className="tk-s">+{r.score.toLocaleString("es-ES")}</span>
+                  <span className="tk-t">{r.timeAgo}</span>
                 </div>
               ))}
             </div>
@@ -185,12 +170,12 @@ export default function Home() {
               <Link href="/salon" className="lb-link">VER SALÓN →</Link>
             </div>
             <div className="top-list">
-              {TOP_PLAYERS.map((r, i) => (
+              {topPlayers.map((r, i) => (
                 <div key={i} className={"top-row" + (i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : "")}>
-                  <span className="tp-rk">#{String(r.r).padStart(2, "0")}</span>
+                  <span className="tp-rk">#{String(r.rank).padStart(2, "0")}</span>
                   <span className="tp-bar"><span className="tp-fill" style={{ width: `${100 - i * 16}%` }}></span></span>
-                  <span className="tp-p">{r.p}</span>
-                  <span className="tp-s">{r.s.toLocaleString("es-ES")}</span>
+                  <span className="tp-p">{r.player}</span>
+                  <span className="tp-s">{r.score.toLocaleString("es-ES")}</span>
                 </div>
               ))}
             </div>

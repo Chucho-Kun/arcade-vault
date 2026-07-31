@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GAMES } from "@/lib/games";
-import { seededScores } from "@/lib/scores";
+import { getGameById, getGameScores } from "@/lib/queries";
 
 export default async function GameDetailPage({
   params,
@@ -9,13 +8,14 @@ export default async function GameDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const game = GAMES.find((g) => g.id === id);
+  const [game, scores] = await Promise.all([
+    getGameById(id),
+    getGameScores(id),
+  ]);
 
   if (!game) {
     notFound();
   }
-
-  const scores = seededScores(id.length * 17 + 3);
 
   return (
     <div className="av-detail fade-in">

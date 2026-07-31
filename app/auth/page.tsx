@@ -1,9 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { signIn, signInWithGoogle, signUp } from "./actions";
+
+const initialState = { error: null, success: false };
 
 export default function AuthPage() {
   const [tab, setTab] = useState<"in" | "up">("in");
+  const [signInState, signInAction, signInPending] = useActionState(
+    signIn,
+    initialState
+  );
+  const [signUpState, signUpAction, signUpPending] = useActionState(
+    signUp,
+    initialState
+  );
+
+  if (signUpState.success) {
+    return (
+      <div className="av-auth-wrap fade-in">
+        <div className="auth-card">
+          <div className="auth-header">
+            <div className="mark"></div>
+            <h2 className="neon-cyan">ARCADE VAULT</h2>
+          </div>
+          <p style={{ textAlign: "center", marginTop: 16 }}>
+            Revisa tu correo para confirmar la cuenta antes de entrar al vault.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const activeError = tab === "in" ? signInState.error : signUpState.error;
 
   return (
     <div className="av-auth-wrap fade-in">
@@ -41,26 +70,77 @@ export default function AuthPage() {
           </button>
         </div>
 
-        <form onSubmit={(e) => e.preventDefault()}>
-          <div className="field">
-            <label>Usuario</label>
-            <input placeholder="px_kai" />
+        {activeError && (
+          <div
+            style={{
+              marginTop: 12,
+              padding: "10px 12px",
+              border: "1px solid var(--magenta)",
+              color: "var(--magenta)",
+              fontSize: 12,
+            }}
+          >
+            {activeError}
           </div>
-          {tab === "up" && (
+        )}
+
+        {tab === "in" ? (
+          <form action={signInAction}>
+            <div className="field">
+              <label>Correo electrónico</label>
+              <input type="email" name="email" placeholder="jugador@vault.gg" required />
+            </div>
+            <div className="field">
+              <label>Contraseña</label>
+              <input type="password" name="password" placeholder="••••••••" required />
+            </div>
+
+            <button
+              className="btn lg"
+              type="submit"
+              disabled={signInPending}
+              style={{ width: "100%", marginTop: 8 }}
+            >
+              {signInPending ? "ENTRANDO…" : "ENTRAR AL VAULT"}
+            </button>
+          </form>
+        ) : (
+          <form action={signUpAction}>
+            <div className="field">
+              <label>Usuario</label>
+              <input
+                name="username"
+                placeholder="px_kai"
+                pattern="[A-Za-z0-9_]{3,16}"
+                title="3 a 16 caracteres: letras, números o guion bajo"
+                required
+              />
+            </div>
             <div className="field slide-in">
               <label>Correo electrónico</label>
-              <input type="email" placeholder="jugador@vault.gg" />
+              <input type="email" name="email" placeholder="jugador@vault.gg" required />
             </div>
-          )}
-          <div className="field">
-            <label>Contraseña</label>
-            <input type="password" placeholder="••••••••" />
-          </div>
+            <div className="field">
+              <label>Contraseña</label>
+              <input
+                type="password"
+                name="password"
+                placeholder="••••••••"
+                minLength={6}
+                required
+              />
+            </div>
 
-          <button className="btn lg" type="submit" style={{ width: "100%", marginTop: 8 }}>
-            {tab === "in" ? "ENTRAR AL VAULT" : "CREAR Y JUGAR"}
-          </button>
-        </form>
+            <button
+              className="btn lg"
+              type="submit"
+              disabled={signUpPending}
+              style={{ width: "100%", marginTop: 8 }}
+            >
+              {signUpPending ? "CREANDO…" : "CREAR Y JUGAR"}
+            </button>
+          </form>
+        )}
 
         <button className="btn ghost" type="button" style={{ width: "100%", marginTop: 10 }}>
           JUGAR COMO INVITADO
@@ -68,9 +148,11 @@ export default function AuthPage() {
 
         <div className="auth-divider">O CONTINÚA CON</div>
         <div className="social">
-          <button className="btn ghost" type="button">
-            ◆ GOOGLE
-          </button>
+          <form action={signInWithGoogle}>
+            <button className="btn ghost" type="submit" style={{ width: "100%" }}>
+              ◆ GOOGLE
+            </button>
+          </form>
           <button className="btn ghost" type="button">
             ▣ GITHUB
           </button>
