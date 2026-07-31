@@ -1214,3 +1214,17 @@ a { color: inherit; text-decoration: none; }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms ease, transform 600ms ease; }
 .reveal.in { opacity: 1; transform: none; }
 @keyframes spinpix { to { transform: rotate(360deg); } }
+
+/* ===== asteroids (SPEC 04) ===== */
+.av-asteroids-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 24px;
+}
+.asteroids-canvas {
+  display: block;
+  background: #000;
+  border: 1px solid var(--line);
+}

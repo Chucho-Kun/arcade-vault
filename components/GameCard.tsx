@@ -43,7 +43,7 @@ export default function GameCard({ game }: { game: GameWithBest }) {
         <div className="row">
           <div className="score-badge">
             <span>MEJOR PUNTUACIÓN</span>
-            <b>{game.best.toLocaleString("es-ES")}</b>
+            <b>{game.best === 0 ? "—" : game.best.toLocaleString("es-ES")}</b>
           </div>
           <span className={`btn ${btnColor}`.trim()}>JUGAR</span>
         </div>
