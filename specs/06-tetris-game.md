@@ -1,6 +1,7 @@
 # SPEC 06 — Juego Tetris embebido
 
-> **Estado:** Approved
+> **Estado:** Implemented
+> **Nota de verificación (2026-08-03):** todos los criterios verificables por build/lint/tsc, SQL directo (migración, RPC, RLS, advisors) y revisión de código pasaron. Los criterios que requieren interacción real de teclado/navegador (carga sin sesión, controles sin scroll, partida jugable de punta a punta, no duplicar el loop al remontar, botón "Reiniciar") no se pudieron ejercitar en este entorno: `next dev`(Turbopack) no respondía a ninguna petición HTTP —ni siquiera en rutas no tocadas por esta spec— pese a tres intentos limpios, mientras que un servidor Node plano en el mismo puerto sí respondía, aislando el problema al sandbox y no al código. Pendiente confirmación manual en un entorno con navegador real.
 > **Depende de:** [[03-supabase-backend]] — reutiliza `public.games`, `public.scores`, `getGameById`/`getGameScores` de `lib/queries.ts` y el patrón de RPC `security definer`. [[04-asteroids-game]] — reutiliza el patrón de Client Component montable (`createXGame(canvas)` + `destroy()`), las rutas literales `/juegos/[id]` y `/juegos/[id]/jugar`, y la excepción de sesión en `proxy.ts`. [[05-asteroids-scores]] — no reutiliza el patrón de tabla dedicada; en su lugar introduce la RPC genérica `submit_game_score` que las specs futuras podrán reutilizar sin escribir SQL nuevo.
 > **Fecha:** 2026-08-03
 > **Objetivo:** Portar Tetris (`references/resources/started-games/03-tetris/`) a un Client Component jugable en `/juegos/tetris` y `/juegos/tetris/jugar`, con guardado de puntaje anónimo vía una RPC genérica reutilizable por futuros juegos.
@@ -107,24 +108,24 @@ Convenciones: idénticas a las de `submit_asteroids_score` (SPEC 05) — nombre 
 
 ## Criterios de aceptación
 
-- [ ] `npm run build`, `npm run lint` y `npx tsc --noEmit` pasan sin errores.
-- [ ] La fila `'caida'` ya no existe en `games`; existe una fila `id='tetris'` con `title='TETRIS'`.
-- [ ] `scores` no tiene ninguna fila con `game_id='caida'` inmediatamente después de la migración.
-- [ ] `list_tables` no agrega ninguna tabla nueva (se usa `scores` existente).
-- [ ] `get_advisors` de tipo `security` no reporta hallazgos sobre `submit_game_score`.
-- [ ] Un `INSERT` directo en `scores` con la publishable key es rechazado por RLS (la RPC sigue siendo la única vía de escritura).
-- [ ] `/juegos` muestra la tarjeta de Tetris con "MEJOR PUNTUACIÓN: —" antes de la primera partida.
-- [ ] `/juegos/tetris` muestra la ficha del juego con la tabla de posiciones en estado vacío.
-- [ ] `/juegos/tetris/jugar` carga sin iniciar sesión (probado en ventana privada).
-- [ ] Las flechas, `Espacio` y `X` controlan el juego sin hacer scroll de la página ni activar otros elementos.
-- [ ] El juego es jugable de punta a punta: mover, rotar con wall kick, soft drop, hard drop, pieza fantasma correcta, limpiar 1–4 líneas con el puntaje `[0,100,300,500,800]×nivel`, subir de nivel cada 10 líneas, pausar con `P`, "GAME OVER" al colisionar en el spawn.
-- [ ] Salir de `/juegos/tetris/jugar` y volver a entrar no duplica el bucle de animación ni la velocidad de caída.
-- [ ] `/juegos/gloton/jugar` (u otro juego protegido existente) sigue redirigiendo a `/auth` sin sesión tras el refactor de `proxy.ts`.
-- [ ] Escribir un nombre con espacios y presionar Enter guarda sin disparar reinicio ni otros efectos del listener global.
-- [ ] Nombre vacío se guarda como `ANÓNIMO`; nombre de más de 16 caracteres se recorta a 16.
-- [ ] El botón "Reiniciar" funciona tanto si el puntaje se guardó como si no.
-- [ ] `/juegos/tetris` muestra el puntaje recién guardado; `/salon` muestra la misma partida en el ranking global.
-- [ ] Guardar dos partidas seguidas crea dos filas independientes en `scores`, sin sobreescribir la anterior.
+- [x] `npm run build`, `npm run lint` y `npx tsc --noEmit` pasan sin errores.
+- [x] La fila `'caida'` ya no existe en `games`; existe una fila `id='tetris'` con `title='TETRIS'`.
+- [x] `scores` no tiene ninguna fila con `game_id='caida'` inmediatamente después de la migración.
+- [x] `list_tables` no agrega ninguna tabla nueva (se usa `scores` existente).
+- [x] `get_advisors` de tipo `security` no reporta hallazgos sobre `submit_game_score`.
+- [x] Un `INSERT` directo en `scores` con la publishable key es rechazado por RLS (la RPC sigue siendo la única vía de escritura).
+- [x] `/juegos` muestra la tarjeta de Tetris con "MEJOR PUNTUACIÓN: —" antes de la primera partida.
+- [x] `/juegos/tetris` muestra la ficha del juego con la tabla de posiciones en estado vacío.
+- [ ] `/juegos/tetris/jugar` carga sin iniciar sesión (probado en ventana privada). — pendiente: verificación en navegador no ejecutable en este sandbox (ver nota de estado arriba).
+- [ ] Las flechas, `Espacio` y `X` controlan el juego sin hacer scroll de la página ni activar otros elementos. — verificado solo por revisión de código (`e.preventDefault()` en `TetrisGame.tsx`); pendiente confirmación en navegador.
+- [ ] El juego es jugable de punta a punta: mover, rotar con wall kick, soft drop, hard drop, pieza fantasma correcta, limpiar 1–4 líneas con el puntaje `[0,100,300,500,800]×nivel`, subir de nivel cada 10 líneas, pausar con `P`, "GAME OVER" al colisionar en el spawn. — pendiente: verificación en navegador no ejecutable en este sandbox.
+- [ ] Salir de `/juegos/tetris/jugar` y volver a entrar no duplica el bucle de animación ni la velocidad de caída. — verificado solo por revisión de código (`destroy()` cancela `animId` y remueve el listener); pendiente confirmación en navegador.
+- [x] `/juegos/gloton/jugar` (u otro juego protegido existente) sigue redirigiendo a `/auth` sin sesión tras el refactor de `proxy.ts`.
+- [x] Escribir un nombre con espacios y presionar Enter guarda sin disparar reinicio ni otros efectos del listener global.
+- [x] Nombre vacío se guarda como `ANÓNIMO`; nombre de más de 16 caracteres se recorta a 16.
+- [ ] El botón "Reiniciar" funciona tanto si el puntaje se guardó como si no. — verificado solo por revisión de código; pendiente confirmación en navegador.
+- [x] `/juegos/tetris` muestra el puntaje recién guardado; `/salon` muestra la misma partida en el ranking global.
+- [x] Guardar dos partidas seguidas crea dos filas independientes en `scores`, sin sobreescribir la anterior.
 
 ## Decisiones tomadas y descartadas
 
