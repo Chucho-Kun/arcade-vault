@@ -168,6 +168,10 @@ export type Database = {
         Args: { p_player_name: string; p_score: number }
         Returns: number
       }
+      submit_game_score: {
+        Args: { p_game_id: string; p_player_name: string; p_score: number }
+        Returns: number
+      }
       submit_score: {
         Args: { p_game_id: string; p_score: number }
         Returns: number
