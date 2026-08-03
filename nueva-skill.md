@@ -1,0 +1,1 @@
+Necesitamos crear un skill basado en @specs/xxxx, @specs/xxxx Para poder crear juegos con su lider board y también integrarlos en nuestra plataforma. Estos juegos pueden venir o no desde la carpeta de referencias @references/started-games/
