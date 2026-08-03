@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { submitAsteroidsScore } from "@/app/juegos/asteroids/jugar/actions";
 
 const W = 800;
 const H = 600;
@@ -327,7 +328,12 @@ class Particle {
 
 type GameState = "playing" | "dead" | "gameover";
 
-function createAsteroidsGame(canvas: HTMLCanvasElement) {
+type AsteroidsCallbacks = {
+  onGameOver?: (score: number) => void;
+  onRestart?: () => void;
+};
+
+function createAsteroidsGame(canvas: HTMLCanvasElement, callbacks: AsteroidsCallbacks = {}) {
   const maybeCtx = canvas.getContext("2d");
   if (!maybeCtx) throw new Error("No se pudo obtener el contexto 2D del canvas.");
   // Explicit non-nullable type so functions/closures declared below (drawHUD,
@@ -341,6 +347,10 @@ function createAsteroidsGame(canvas: HTMLCanvasElement) {
   const CONTROLLED_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space"]);
 
   function handleKeyDown(e: KeyboardEvent) {
+    // El campo de nombre en la pantalla de game over vive fuera del canvas;
+    // mientras tiene el foco, el juego no debe reaccionar a estas teclas
+    // (evita reiniciar con Espacio o mover la nave mientras se escribe).
+    if (document.activeElement instanceof HTMLInputElement) return;
     if (CONTROLLED_KEYS.has(e.code)) e.preventDefault();
     if (!keys[e.code]) justPressed[e.code] = true;
     keys[e.code] = true;
@@ -419,6 +429,7 @@ function createAsteroidsGame(canvas: HTMLCanvasElement) {
     lives--;
     if (lives <= 0) {
       state = "gameover";
+      callbacks.onGameOver?.(score);
     } else {
       state = "dead";
       deadTimer = 2;
@@ -428,7 +439,10 @@ function createAsteroidsGame(canvas: HTMLCanvasElement) {
   // ── Update ──────────────────────────────────────────────────────────────────
   function update(dt: number) {
     if (state === "gameover") {
-      if (pressed("Space")) initGame();
+      if (pressed("Space")) {
+        initGame();
+        callbacks.onRestart?.();
+      }
       particles.forEach((p) => p.update(dt));
       particles = particles.filter((p) => !p.dead);
       return;
@@ -593,21 +607,71 @@ function createAsteroidsGame(canvas: HTMLCanvasElement) {
   return { destroy };
 }
 
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+
 export default function AsteroidsGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [playerName, setPlayerName] = useState("");
+  const [status, setStatus] = useState<SaveStatus>("idle");
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    const game = createAsteroidsGame(canvasRef.current);
+    const game = createAsteroidsGame(canvasRef.current, {
+      onGameOver: (score) => {
+        setFinalScore(score);
+        setPlayerName("");
+        setStatus("idle");
+      },
+      onRestart: () => {
+        setFinalScore(null);
+      },
+    });
     return () => game.destroy();
   }, []);
 
+  async function handleNameKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter" || finalScore === null || status === "saving" || status === "saved")
+      return;
+    setStatus("saving");
+    try {
+      await submitAsteroidsScore(playerName, finalScore);
+      setStatus("saved");
+    } catch {
+      setStatus("error");
+    }
+  }
+
   return (
-    <canvas
-      ref={canvasRef}
-      width={W}
-      height={H}
-      className="asteroids-canvas"
-    />
+    <div className="asteroids-stage">
+      <canvas
+        ref={canvasRef}
+        width={W}
+        height={H}
+        className="asteroids-canvas"
+      />
+      {finalScore !== null && (
+        <div className="asteroids-save">
+          {status === "saved" ? (
+            <p className="pixel asteroids-save-msg">PUNTAJE GUARDADO</p>
+          ) : (
+            <>
+              <input
+                className="asteroids-save-input"
+                maxLength={16}
+                placeholder="TU NOMBRE"
+                value={playerName}
+                disabled={status === "saving"}
+                onChange={(e) => setPlayerName(e.target.value)}
+                onKeyDown={handleNameKeyDown}
+              />
+              {status === "error" && (
+                <p className="pixel asteroids-save-error">NO SE PUDO GUARDAR</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

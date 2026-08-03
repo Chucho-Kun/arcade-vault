@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { getGameById, getGameScores } from "@/lib/queries";
+import { getGameById, getAsteroidsScores } from "@/lib/queries";
 import GameDetail from "@/components/GameDetail";
 
 export default async function AsteroidsDetailPage() {
   const [game, scores] = await Promise.all([
     getGameById("asteroids"),
-    getGameScores("asteroids"),
+    getAsteroidsScores(),
   ]);
 
   if (!game) {

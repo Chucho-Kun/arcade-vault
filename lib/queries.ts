@@ -114,6 +114,23 @@ export async function getGameScores(
   }));
 }
 
+export async function getAsteroidsScores(limit = 12): Promise<ScoreRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("asteroids_scores")
+    .select("player_name, score, created_at")
+    .order("score", { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return (data ?? []).map((row, i) => ({
+    rank: i + 1,
+    name: row.player_name,
+    score: row.score,
+    date: formatDate(row.created_at),
+  }));
+}
+
 export async function getTopScores(limit = 12): Promise<ScoreRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase

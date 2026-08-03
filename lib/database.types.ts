@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      asteroids_scores: {
+        Row: {
+          created_at: string
+          id: number
+          player_name: string
+          score: number
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          player_name: string
+          score: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          player_name?: string
+          score?: number
+        }
+        Relationships: []
+      }
       games: {
         Row: {
           cat: string
@@ -143,6 +164,10 @@ export type Database = {
       }
     }
     Functions: {
+      submit_asteroids_score: {
+        Args: { p_player_name: string; p_score: number }
+        Returns: number
+      }
       submit_score: {
         Args: { p_game_id: string; p_score: number }
         Returns: number
