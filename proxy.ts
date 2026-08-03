@@ -1,12 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-const PROTECTED_PATH = /^\/juegos\/(?!asteroids\/)[^/]+\/jugar$/;
+const PUBLIC_GAMES = ["asteroids", "tetris"];
+
+function isProtectedPath(pathname: string) {
+  const match = pathname.match(/^\/juegos\/([^/]+)\/jugar$/);
+  if (!match) return false;
+  return !PUBLIC_GAMES.includes(match[1]);
+}
 
 export async function proxy(request: NextRequest) {
   const { response, user } = await updateSession(request);
 
-  if (!user && PROTECTED_PATH.test(request.nextUrl.pathname)) {
+  if (!user && isProtectedPath(request.nextUrl.pathname)) {
     return NextResponse.redirect(new URL("/auth", request.url));
   }
 

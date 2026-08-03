@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { submitTetrisScore } from "@/app/juegos/tetris/jugar/actions";
 
 const COLS = 10;
 const ROWS = 20;
@@ -361,6 +362,8 @@ function createTetrisGame(
   return { destroy, restart };
 }
 
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+
 export default function TetrisGame() {
   const boardRef = useRef<HTMLCanvasElement>(null);
   const nextRef = useRef<HTMLCanvasElement>(null);
@@ -368,6 +371,8 @@ export default function TetrisGame() {
   const [hud, setHud] = useState<Hud>({ score: 0, lines: 0, level: 1 });
   const [paused, setPaused] = useState(false);
   const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [playerName, setPlayerName] = useState("");
+  const [status, setStatus] = useState<SaveStatus>("idle");
 
   useEffect(() => {
     if (!boardRef.current || !nextRef.current) return;
@@ -376,9 +381,13 @@ export default function TetrisGame() {
       onPauseChange: setPaused,
       onGameOver: (score) => {
         setFinalScore(score);
+        setPlayerName("");
+        setStatus("idle");
       },
       onRestart: () => {
         setFinalScore(null);
+        setPlayerName("");
+        setStatus("idle");
       },
     });
     gameRef.current = game;
@@ -387,6 +396,18 @@ export default function TetrisGame() {
       gameRef.current = null;
     };
   }, []);
+
+  async function handleNameKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter" || finalScore === null || status === "saving" || status === "saved")
+      return;
+    setStatus("saving");
+    try {
+      await submitTetrisScore(playerName, finalScore);
+      setStatus("saved");
+    } catch {
+      setStatus("error");
+    }
+  }
 
   const isGameOver = finalScore !== null;
   const showOverlay = paused || isGameOver;
@@ -402,9 +423,29 @@ export default function TetrisGame() {
                 {isGameOver ? "GAME OVER" : "PAUSA"}
               </p>
               {isGameOver && (
-                <p className="tetris-overlay-score">
-                  Puntuación: {finalScore.toLocaleString()}
-                </p>
+                <>
+                  <p className="tetris-overlay-score">
+                    Puntuación: {finalScore.toLocaleString()}
+                  </p>
+                  {status === "saved" ? (
+                    <p className="pixel asteroids-save-msg">PUNTAJE GUARDADO</p>
+                  ) : (
+                    <>
+                      <input
+                        className="asteroids-save-input"
+                        maxLength={16}
+                        placeholder="TU NOMBRE"
+                        value={playerName}
+                        disabled={status === "saving"}
+                        onChange={(e) => setPlayerName(e.target.value)}
+                        onKeyDown={handleNameKeyDown}
+                      />
+                      {status === "error" && (
+                        <p className="asteroids-save-error">NO SE PUDO GUARDAR</p>
+                      )}
+                    </>
+                  )}
+                </>
               )}
               <button
                 type="button"
