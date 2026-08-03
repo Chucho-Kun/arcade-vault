@@ -14,27 +14,56 @@ This project uses **Next.js 16.2.12**, which has breaking changes relative to yo
 
 Heed deprecation notices found in these docs. Do not assume App Router conventions from prior Next.js versions still apply without verifying against these local docs first.
 
+One concrete example already hit in this repo: Next 16 renamed the root **`middleware.ts` convention file to `proxy.ts`** (see `proxy.ts` at the repo root, used by `lib/supabase/proxy.ts`'s `updateSession()` for auth session refresh). Don't reintroduce a `middleware.ts` file out of habit.
+
 ## Project
 
-Arcade Vault (`app/globals.css`, README in Spanish): a planned platform for playing games online and competing for the highest score. The `create-next-app` scaffold has been reskinned with the arcade theme (see Architecture below), but no vault/arcade-specific routes, components, or data layer exist yet — `app/auth/`, `app/salon/`, `app/juegos/[id]/jugar/`, `components/`, and `lib/` are present on disk as empty placeholder directories.
+Arcade Vault (`app/globals.css`, README in Spanish): a platform for playing games online and competing for the highest score, backed by Supabase (auth, catalog, scores). Built with **Spec Driven Design**: every feature starts as a spec under `specs/NN-slug.md` (see `specs/`) before implementation. Current spec status:
 
-The README states this project follows **Spec Driven Design**, built around `/spec` and `/spec-impl` workflows/skills from https://github.com/Klerith/fernando-skills, installed via:
+| Spec | Topic | Estado |
+|---|---|---|
+| `01-mvp-visual-screens.md` | 5 visual screens (static) | Implementado |
+| `02-home-landing.md` | Home landing page | Approved |
+| `03-supabase-backend.md` | Supabase backend: auth, catálogo, puntajes | Approved |
+| `04-asteroids-game.md` | Asteroids embebido | Approved |
+| `05-asteroids-scores.md` | Puntajes reales de Asteroids | Approved |
+| `06-tetris-game.md` | Tetris embebido | Implemented |
+| `07-arkanoid-game.md` | Arkanoid embebido | Approved (not yet ported) |
+| `08-snake-game.md` | Snake embebido | Approved (in progress — engine/sprites/score action landed, routes not wired yet, branch `spec-08-snake-game`) |
+
+Note: some specs stay labeled "Approved" in their own header even after the code shipped — the spec's own doc isn't always updated as a closing step, so treat `app/`, `components/`, `lib/` on disk as the source of truth for what's actually live, not the "Estado" line alone.
+
+The README documents `/spec` and `/spec-impl`, from https://github.com/Klerith/fernando-skills, installed via:
 ```bash
 npx skills@latest add Klerith/fernando-skills
 ```
-Check for `/spec` and `/spec-impl` commands/skills before starting feature work — specs should drive implementation rather than ad-hoc coding.
+Check for `/spec`, `/spec-impl`, and `/juego-nuevo` commands/skills before starting feature work — specs should drive implementation rather than ad-hoc coding.
 
-There is no test setup in this repository yet.
+There is no automated test suite in this repository yet (no test files, no Playwright config), though `playwright` is present as a devDependency.
 
 ## Skills
 
-Usa siempre /frontend-design para diseñar la interfaz de usuario
+- Usa siempre `/frontend-design` para diseñar la interfaz de usuario.
+- `/spec` and `/spec-impl` (`.agents/skills/spec/`, `.agents/skills/spec-impl/`, mirrored under `.claude/skills/`) drive the generic spec-then-implement workflow: one-sentence objective, explicit out-of-scope, boolean acceptance criteria, one-step-at-a-time implementation with diff review, `spec-NN-slug` branch naming.
+- `/juego-nuevo` (`.agents/skills/juego-nuevo/SKILL.md`) specializes that flow for porting a standalone game (canvas + `game.js`, from `references/resources/started-games/` or brought in externally) into Arcade Vault with a real leaderboard. It reads `/spec` and `/spec-impl` at runtime rather than duplicating their rules, and adds only what's specific to game ports: RAF cleanup, `preventDefault` on game keys, RLS shape for score tables, and the `proxy.ts` exception. Used for specs 04–08 so far.
 
 ## Architecture
 
-- **App Router** under `app/`: `app/layout.tsx` defines the root HTML shell (Press Start 2P pixel font + JetBrains Mono, full-height flex layout via `.av-main`), `app/page.tsx` is the current placeholder home route (a "welcome screen" hero, to be replaced by the actual game library).
+- **App Router** under `app/`:
+  - `app/layout.tsx` — root HTML shell (Press Start 2P pixel font + JetBrains Mono, full-height flex layout via `.av-main`).
+  - `app/page.tsx` — home landing (hero + game highlights, wired to Supabase data, not the earlier placeholder).
+  - `app/auth/` — `page.tsx` (login/signup UI), `actions.ts` (server actions), `callback/route.ts` (OAuth/email callback).
+  - `app/juegos/page.tsx` — game catalog/library.
+  - `app/juegos/[id]/page.tsx` + `app/juegos/[id]/jugar/page.tsx` + `jugar/actions.ts` — generic per-game detail and play route, driven by `lib/queries.ts` data.
+  - `app/juegos/asteroids/`, `app/juegos/tetris/` — dedicated routes for those two games (own `page.tsx` + `jugar/page.tsx` + `jugar/actions.ts` for score saving), layered alongside the generic `[id]` route.
+  - `app/juegos/snake/jugar/actions.ts` — Snake's score-saving action exists; `page.tsx` routes for Snake are not wired yet (spec-08 in progress).
+  - `app/salon/page.tsx` — salón de la fama (hall of fame / leaderboards).
+- `components/`: `Nav.tsx`, `Footer.tsx`, `FloatingSilhouettes.tsx`, `ScrollReveal.tsx`, `GameCard.tsx`, `MiniGameCard.tsx`, `GameDetail.tsx`, `PlayerHud.tsx`, and `components/games/` holding the per-game Client Components (`AsteroidsGame.tsx`, `TetrisGame.tsx`, `SnakeGame.tsx`) plus game-specific assets like `games/snake/sprites.ts`.
+- `lib/`: `supabase/client.ts` (browser client), `supabase/server.ts` (server client), `supabase/proxy.ts` (`updateSession()`, used by the root `proxy.ts`), `queries.ts` (the data layer — `getGames`, `getGameById`, `getGameScores`, `getTopScores`, `getLatestScores`, `getCurrentUsername`, `getTopPlayers`, all reading from Supabase views/tables like `games_with_best`, `scores`, `top_players_recent`), `database.types.ts` (generated Supabase types).
 - `app/globals.css` holds the full arcade/CRT design system (custom `--av-*` tokens, `.av-*` component classes for nav, cards, player HUD, hall of fame, etc.) ported from `references/resources/templates/styles.css`. There are no `dark:` variants — the theme is a single fixed dark palette.
-- `references/resources/templates/` is a static React (UMD/Babel) prototype of the full app (biblioteca, detalle, reproductor, auth, salón de la fama screens) — the reference implementation to port into the App Router, not part of the running app itself.
+- `references/resources/templates/` is a static React (UMD/Babel) prototype of the full app (biblioteca, detalle, reproductor, auth, salón de la fama screens) — the original reference used to port screens into the App Router, now largely superseded by the real implementation above.
+- `references/resources/started-games/` holds standalone game sources (e.g. `04-arkanoid/`) that `/juego-nuevo` ports in, each with its own `specs/` subfolder used as an input, not this project's spec log.
+- Supabase project is wired via `.mcp.json` (MCP server) and `lib/supabase/*`; auth session refresh happens in the root `proxy.ts` (see the Next.js 16 note above — this is NOT a `middleware.ts` file).
 - Path alias `@/*` maps to the repo root (`tsconfig.json`).
 - Styling via Tailwind CSS v4 through `@tailwindcss/postcss` (see `postcss.config.mjs`).
 - `next.config.ts` currently has no custom configuration.
