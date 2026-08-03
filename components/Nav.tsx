@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { signOut } from "@/app/auth/actions";
 
-export default function Nav() {
+export default function Nav({ username }: { username: string | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -40,9 +41,22 @@ export default function Nav() {
           <span className="coin"></span>
           <span>CRÉDITOS · 03</span>
         </div>
-        <Link href="/auth" className="btn auth-btn">
-          Iniciar Sesión
-        </Link>
+        {username ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="mono" style={{ fontSize: 12, color: "var(--ink)" }}>
+              {username}
+            </span>
+            <form action={signOut}>
+              <button type="submit" className="btn ghost">
+                Salir
+              </button>
+            </form>
+          </div>
+        ) : (
+          <Link href="/auth" className="btn auth-btn">
+            Iniciar Sesión
+          </Link>
+        )}
         <button
           className="btn ghost hamburger"
           onClick={() => setOpen(true)}
@@ -69,9 +83,30 @@ export default function Nav() {
         <Link href="/salon" className={isSalon ? "active" : ""} onClick={close}>
           Salón de la Fama
         </Link>
-        <Link href="/auth" className={isAuth ? "active" : ""} onClick={close}>
-          Iniciar Sesión
-        </Link>
+        {username ? (
+          <>
+            <span
+              className="mono"
+              style={{ padding: "10px 0", color: "var(--ink)", fontSize: 12 }}
+            >
+              {username}
+            </span>
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="btn ghost"
+                style={{ width: "100%" }}
+                onClick={close}
+              >
+                Salir
+              </button>
+            </form>
+          </>
+        ) : (
+          <Link href="/auth" className={isAuth ? "active" : ""} onClick={close}>
+            Iniciar Sesión
+          </Link>
+        )}
         <div style={{ flex: 1 }}></div>
         <div
           className="pixel"

@@ -1,7 +1,17 @@
 import GameCard from "@/components/GameCard";
-import { GAMES, CATS } from "@/lib/games";
+import { getGames, type GameCategory } from "@/lib/queries";
 
-export default function Home() {
+const CATS: ("TODOS" | GameCategory)[] = [
+  "TODOS",
+  "ARCADE",
+  "PUZZLE",
+  "SHOOTER",
+  "VERSUS",
+];
+
+export default async function Home() {
+  const games = await getGames();
+
   return (
     <div className="fade-in">
       <section className="av-hero">
@@ -30,7 +40,7 @@ export default function Home() {
       </div>
 
       <div className="av-grid">
-        {GAMES.map((g) => (
+        {games.map((g) => (
           <GameCard key={g.id} game={g} />
         ))}
       </div>

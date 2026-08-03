@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { GAMES } from "@/lib/games";
-import { seededScores } from "@/lib/scores";
+import { getGames, getTopScores } from "@/lib/queries";
 
-export default function HallOfFamePage() {
-  const rows = seededScores(GAMES[0].id.length * 23 + 7, 12);
+export default async function HallOfFamePage() {
+  const [games, rows] = await Promise.all([getGames(), getTopScores(12)]);
 
   return (
     <div className="av-hall fade-in">
@@ -15,7 +14,7 @@ export default function HallOfFamePage() {
       </div>
 
       <div className="hall-tabs">
-        {GAMES.map((g, i) => (
+        {games.map((g, i) => (
           <button key={g.id} type="button" className={"chip" + (i === 0 ? " active" : "")}>
             {g.title}
           </button>

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GAMES } from "@/lib/games";
+import { getCurrentUsername, getGameById } from "@/lib/queries";
+import PlayerHud from "@/components/PlayerHud";
 
 export default async function GamePlayerPage({
   params,
@@ -8,7 +8,10 @@ export default async function GamePlayerPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const game = GAMES.find((g) => g.id === id);
+  const [game, username] = await Promise.all([
+    getGameById(id),
+    getCurrentUsername(),
+  ]);
 
   if (!game) {
     notFound();
@@ -17,37 +20,7 @@ export default async function GamePlayerPage({
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
-        <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-          <div className="hud-stat">
-            <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>
-              INVITADO
-            </div>
-          </div>
-          <div className="hud-stat">
-            <div className="l">Puntuación</div>
-            <div className="v">0</div>
-          </div>
-          <div className="hud-stat lives">
-            <div className="l">Vidas</div>
-            <div className="v">♥ ♥ ♥</div>
-          </div>
-          <div className="hud-stat level">
-            <div className="l">Nivel</div>
-            <div className="v">01</div>
-          </div>
-        </div>
-        <div className="hud-actions">
-          <button type="button" className="btn yellow">
-            PAUSA
-          </button>
-          <button type="button" className="btn magenta">
-            FIN
-          </button>
-          <Link href={`/juegos/${game.id}`} className="btn ghost">
-            SALIR
-          </Link>
-        </div>
+        <PlayerHud gameId={game.id} username={username ?? "INVITADO"} />
       </div>
 
       <div className="crt">

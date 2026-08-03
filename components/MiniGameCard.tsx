@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { Game } from "@/lib/games";
+import type { GameWithBest } from "@/lib/queries";
 
-export default function MiniGameCard({ game }: { game: Game }) {
+export default function MiniGameCard({ game }: { game: GameWithBest }) {
   return (
     <Link href={`/juegos/${game.id}`} className="mini-card">
       <div className="mini-cover">

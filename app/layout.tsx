@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Press_Start_2P, JetBrains_Mono } from "next/font/google";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import { getCurrentUsername } from "@/lib/queries";
 import "./globals.css";
 
 const pixelFont = Press_Start_2P({
@@ -20,11 +21,13 @@ export const metadata: Metadata = {
   description: "Juega en línea y compite por el puntaje más alto.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const username = await getCurrentUsername();
+
   return (
     <html
       lang="es"
@@ -34,7 +37,7 @@ export default function RootLayout({
         <div className="av-bg" />
         <div className="av-noise" />
         <div id="root">
-          <Nav />
+          <Nav username={username} />
           <main className="av-main">{children}</main>
           <Footer />
         </div>

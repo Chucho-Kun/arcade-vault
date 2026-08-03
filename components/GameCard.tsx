@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import type { Game } from "@/lib/games";
+import type { GameWithBest } from "@/lib/queries";
 
-export default function GameCard({ game }: { game: Game }) {
+export default function GameCard({ game }: { game: GameWithBest }) {
   const tiltRef = useRef<HTMLAnchorElement>(null);
 
   const onMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -43,7 +43,7 @@ export default function GameCard({ game }: { game: Game }) {
         <div className="row">
           <div className="score-badge">
             <span>MEJOR PUNTUACIÓN</span>
-            <b>{game.best.toLocaleString("es-ES")}</b>
+            <b>{game.best === 0 ? "—" : game.best.toLocaleString("es-ES")}</b>
           </div>
           <span className={`btn ${btnColor}`.trim()}>JUGAR</span>
         </div>
