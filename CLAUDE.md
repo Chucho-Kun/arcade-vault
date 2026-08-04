@@ -30,6 +30,7 @@ Arcade Vault (`app/globals.css`, README in Spanish): a platform for playing game
 | `06-tetris-game.md` | Tetris embebido | Implemented |
 | `07-arkanoid-game.md` | Arkanoid embebido | Approved (not yet ported) |
 | `08-snake-game.md` | Snake embebido | Approved (in progress — engine/sprites/score action landed, routes not wired yet, branch `spec-08-snake-game`) |
+| `09-ranaria-game.md` | Ranaria (Frogger) embebido | Approved (not yet implemented — promoted from game-jam concept A) |
 
 Note: some specs stay labeled "Approved" in their own header even after the code shipped — the spec's own doc isn't always updated as a closing step, so treat `app/`, `components/`, `lib/` on disk as the source of truth for what's actually live, not the "Estado" line alone.
 
@@ -46,6 +47,14 @@ There is no automated test suite in this repository yet (no test files, no Playw
 - Usa siempre `/frontend-design` para diseñar la interfaz de usuario.
 - `/spec` and `/spec-impl` (`.agents/skills/spec/`, `.agents/skills/spec-impl/`, mirrored under `.claude/skills/`) drive the generic spec-then-implement workflow: one-sentence objective, explicit out-of-scope, boolean acceptance criteria, one-step-at-a-time implementation with diff review, `spec-NN-slug` branch naming.
 - `/juego-nuevo` (`.agents/skills/juego-nuevo/SKILL.md`) specializes that flow for porting a standalone game (canvas + `game.js`, from `references/resources/started-games/` or brought in externally) into Arcade Vault with a real leaderboard. It reads `/spec` and `/spec-impl` at runtime rather than duplicating their rules, and adds only what's specific to game ports: RAF cleanup, `preventDefault` on game keys, RLS shape for score tables, and the `proxy.ts` exception. Used for specs 04–08 so far.
+
+## Agents
+
+Custom subagents live under `.claude/agents/` (not `.agents/`, which only holds skills). Both are planning/ideation agents — neither writes code or touches `app/`, `components/`, or `lib/`.
+
+- **`game-planner`** (`.claude/agents/game-planner.md`) — curates what game to build next. Reads the spec status table above and `references/resources/started-games/` to judge fit (single-player + numeric high score, canvas + keyboard, portable in one spec cycle, fits the CRT aesthetic, clone-not-copy) and effort. Produces a ranked shortlist and a recommendation to run `/spec` or `/juego-nuevo` — never invokes them itself. Keeps two files in sync after every session: `.claude/agents/game-planner-memory.md` (append-only historical log of verdicts) and `references/resources/game-suggestions/todo.md` (live, mutable backlog with "próximo candidato", "por evaluar", "aprobados", "descartados" sections). Use proactively when asked "qué juego agregamos ahora" or to judge a specific title.
+- **`game-jam`** (`.claude/agents/game-jam.md`) — given a tema/constraint, produces at least 2 mechanically-distinct, complete game-concept specs as a one-shot batch (no back-and-forth, unlike `/spec`) under `specs/game-jam-md/{YYYY-MM-DD-tema-slug}/concept-*.md`, plus a `README.md` index. Follows the same `template.md` section shape and platform fit constraints as `game-planner`. Every concept is left `Draft`; promoting one into the real `specs/` sequence is a manual follow-up (rerun `/spec` from it), never automatic. Use proactively when asked "dame ideas para un juego sobre X" or for several divergent takes on one theme.
+- **`skin-designer`** (`.claude/agents/skin-designer.md`) — audits whether every game has at least 3 skins (`clásico`/default, `neon`, `retro`) and designs the `--av-*` token overrides for each, flagging where game code hardcodes colors instead of reading tokens. Since `app/globals.css` has no `dark:` variants (single fixed dark palette), its "looks good in dark mode" check means every skin must stay legible against the existing dark backgrounds, not that a light variant is needed. Keeps two files in sync after every session: `.claude/agents/skin-designer-memory.md` (append-only log of token decisions) and `references/resources/skins/todo.md` (live compliance table + latest token proposals). Never edits `app/globals.css` or `components/` — recommends `/spec` for implementation. Use proactively when asked to check or design game skins.
 
 ## Architecture
 
