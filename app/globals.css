@@ -1227,8 +1227,10 @@ a { color: inherit; text-decoration: none; }
   display: block;
   background: #000;
   border: 1px solid var(--line);
+  max-width: 100%;
+  height: auto;
 }
-.asteroids-stage { position: relative; display: inline-block; }
+.asteroids-stage { position: relative; width: 100%; max-width: 800px; }
 .asteroids-save {
   position: absolute;
   left: 50%;
@@ -1275,11 +1277,13 @@ a { color: inherit; text-decoration: none; }
   justify-content: center;
   flex-wrap: wrap;
 }
-.tetris-board-wrap { position: relative; display: inline-block; }
+.tetris-board-wrap { position: relative; width: 100%; max-width: 300px; }
 .tetris-canvas {
   display: block;
   background: #000;
   border: 1px solid var(--line);
+  max-width: 100%;
+  height: auto;
 }
 .tetris-panel {
   display: flex;
@@ -1338,4 +1342,61 @@ a { color: inherit; text-decoration: none; }
 .tetris-overlay-box .asteroids-save-msg,
 .tetris-overlay-box .asteroids-save-error {
   margin: 0 0 16px;
+}
+
+/* ===== controles táctiles (SPEC 10) ===== */
+.touch-controls {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+@media (hover: none) and (pointer: coarse) {
+  .touch-controls { display: block; }
+}
+.touch-btn {
+  pointer-events: auto;
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0, 245, 255, 0.35);
+  opacity: 0.6;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.touch-btn:active { opacity: 0.9; background: rgba(0, 245, 255, 0.2); }
+.touch-dpad {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
+  grid-template-areas:
+    ".    up    ."
+    "left .     right"
+    ".    down  .";
+  gap: 4px;
+}
+.touch-dpad-up { grid-area: up; }
+.touch-dpad-left { grid-area: left; }
+.touch-dpad-right { grid-area: right; }
+.touch-dpad-down { grid-area: down; }
+.touch-actions {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+.touch-action-btn {
+  font-family: var(--pixel);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  height: 52px;
+  min-width: 68px;
+  padding: 0 12px;
 }
