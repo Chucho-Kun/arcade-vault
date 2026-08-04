@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { submitAsteroidsScore } from "@/app/juegos/asteroids/jugar/actions";
+import TouchControls from "@/components/games/TouchControls";
 
 const W = 800;
 const H = 600;
@@ -361,6 +362,17 @@ function createAsteroidsGame(canvas: HTMLCanvasElement, callbacks: AsteroidsCall
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", handleKeyUp);
 
+  // Alimentan el mismo estado que el teclado, para que los controles
+  // táctiles (SPEC 10) no dupliquen reglas de juego.
+  function press(code: string) {
+    if (document.activeElement instanceof HTMLInputElement) return;
+    if (!keys[code]) justPressed[code] = true;
+    keys[code] = true;
+  }
+  function release(code: string) {
+    keys[code] = false;
+  }
+
   function pressed(code: string) {
     const val = justPressed[code];
     justPressed[code] = false;
@@ -604,13 +616,14 @@ function createAsteroidsGame(canvas: HTMLCanvasElement, callbacks: AsteroidsCall
     window.removeEventListener("keyup", handleKeyUp);
   }
 
-  return { destroy };
+  return { destroy, press, release };
 }
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export default function AsteroidsGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gameRef = useRef<ReturnType<typeof createAsteroidsGame> | null>(null);
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [playerName, setPlayerName] = useState("");
   const [status, setStatus] = useState<SaveStatus>("idle");
@@ -627,7 +640,11 @@ export default function AsteroidsGame() {
         setFinalScore(null);
       },
     });
-    return () => game.destroy();
+    gameRef.current = game;
+    return () => {
+      gameRef.current = null;
+      game.destroy();
+    };
   }, []);
 
   async function handleNameKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
@@ -649,6 +666,12 @@ export default function AsteroidsGame() {
         width={W}
         height={H}
         className="asteroids-canvas"
+      />
+      <TouchControls
+        dpad={{ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp" }}
+        actions={[{ code: "Space", label: "DISPARAR" }]}
+        onPress={(code) => gameRef.current?.press(code)}
+        onRelease={(code) => gameRef.current?.release(code)}
       />
       {finalScore !== null && (
         <div className="asteroids-save">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { submitTetrisScore } from "@/app/juegos/tetris/jugar/actions";
+import TouchControls from "@/components/games/TouchControls";
 
 const COLS = 10;
 const ROWS = 20;
@@ -319,17 +320,16 @@ function createTetrisGame(
     callbacks.onRestart?.();
   }
 
-  function handleKeyDown(e: KeyboardEvent) {
-    // El campo de nombre en la pantalla de game over vive fuera del canvas;
-    // mientras tiene el foco, el juego no debe reaccionar a estas teclas.
-    if (document.activeElement instanceof HTMLInputElement) return;
-    if (e.code === "KeyP") {
+  // Lógica de una acción, compartida entre teclado y controles táctiles
+  // (SPEC 10). No incluye preventDefault: eso solo aplica al evento real
+  // de teclado, que decide por separado si debe bloquear el scroll.
+  function runAction(code: string) {
+    if (code === "KeyP") {
       togglePause();
       return;
     }
     if (paused || gameOver) return;
-    if (PREVENT_DEFAULT_CODES.has(e.code)) e.preventDefault();
-    switch (e.code) {
+    switch (code) {
       case "ArrowLeft":
         if (!collide(current.shape, current.x - 1, current.y)) current.x--;
         break;
@@ -350,6 +350,25 @@ function createTetrisGame(
     updateHud();
   }
 
+  function handleKeyDown(e: KeyboardEvent) {
+    // El campo de nombre en la pantalla de game over vive fuera del canvas;
+    // mientras tiene el foco, el juego no debe reaccionar a estas teclas.
+    if (document.activeElement instanceof HTMLInputElement) return;
+    if (!(paused || gameOver) && PREVENT_DEFAULT_CODES.has(e.code)) e.preventDefault();
+    runAction(e.code);
+  }
+
+  // Botones táctiles (SPEC 10): mismo camino de decisión que el teclado.
+  // Tetris no sostiene estado de tecla entre frames, así que `release` no
+  // hace nada — el auto-repeat mientras se mantiene un botón lo maneja
+  // TouchControls llamando a `press` de nuevo, igual que el repeat del SO.
+  function press(code: string) {
+    if (document.activeElement instanceof HTMLInputElement) return;
+    runAction(code);
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- firma uniforme con AsteroidsGame.press/release
+  function release(code: string) {}
+
   window.addEventListener("keydown", handleKeyDown);
 
   restart();
@@ -359,7 +378,7 @@ function createTetrisGame(
     window.removeEventListener("keydown", handleKeyDown);
   }
 
-  return { destroy, restart };
+  return { destroy, restart, press, release };
 }
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -416,6 +435,15 @@ export default function TetrisGame() {
     <div className="tetris-stage">
       <div className="tetris-board-wrap">
         <canvas ref={boardRef} width={300} height={600} className="tetris-canvas" />
+        <TouchControls
+          dpad={{ left: "ArrowLeft", right: "ArrowRight", down: "ArrowDown", up: "ArrowUp" }}
+          actions={[
+            { code: "Space", label: "CAÍDA" },
+            { code: "KeyP", label: "PAUSA" },
+          ]}
+          onPress={(code) => gameRef.current?.press(code)}
+          onRelease={(code) => gameRef.current?.release(code)}
+        />
         {showOverlay && (
           <div className="tetris-overlay">
             <div className="tetris-overlay-box">
