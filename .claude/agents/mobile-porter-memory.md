@@ -1,0 +1,23 @@
+# mobile-porter — historical log
+
+Append-only. Never edit or delete prior entries — add a new dated entry each session.
+
+---
+
+## 2026-08-04 — first run, full-site audit (agent creation session)
+
+**Requested by:** user, in the same turn that asked for this agent to be created — "Revisa el mobile para que se vea bien en la web y en la aplicación móvil," pointing at `specs/10-controles-tactiles.md` as the reference.
+
+**Note on how this run happened:** the `mobile-porter` agent definition was written this same turn. Because the Agent tool's available subagent list is loaded at session start, the freshly-created agent type wasn't selectable yet — this first audit was run inline by the main agent following the exact process this file's own instructions describe, rather than via a real subagent invocation. Treat this entry as the agent's first real output regardless of which process produced it.
+
+**Scope read:** `CLAUDE.md` spec table, `specs/10-controles-tactiles.md` (full), `components/games/TouchControls.tsx` (full), `components/games/AsteroidsGame.tsx`/`TetrisGame.tsx`/`SnakeGame.tsx` (grepped for `press`/`release`/`TouchControls`), `app/globals.css` (grepped for `@media`, `pointer: coarse`, `max-width: 100%`, plus full read of lines 1180–1380 covering the asteroids/tetris/touch-controls CSS blocks), `components/Nav.tsx` (grepped for hamburger/menu state). Confirmed no native mobile app exists in this repo (no Capacitor/Expo/React Native folder) — "aplicación móvil" in the user's ask means the site rendered on a mobile browser, not a separate codebase.
+
+**Category A finding (games vs. spec 10 pattern):** Asteroids and Tetris both fully comply — `press`/`release` wired into each engine's internal state (`AsteroidsGame.tsx:367,372`, `TetrisGame.tsx:365,370`), `<TouchControls>` mounted in both (`AsteroidsGame.tsx:670`, `TetrisGame.tsx:438`), canvas CSS-scaled (`.asteroids-canvas`/`.tetris-canvas` both `max-width:100%; height:auto`). Spec 10's own "Implemented" status is accurate — no drift found. **Snake has none of the three**: no `press`/`release` in `SnakeGame.tsx`, no `TouchControls` import, and — new finding beyond what spec 10 itself scoped — **zero `.snake-*` CSS selectors exist anywhere in `app/globals.css`** (confirmed by grep), consistent with `skin-designer-memory.md`'s earlier finding that spec-08's routes/CSS aren't wired yet. This means Snake's touch-control gap has a prerequisite spec 10 didn't have to deal with for Asteroids/Tetris: the game chrome CSS has to be written before a touch overlay has anywhere to live. Arkanoid and Ranaria are both pre-port/pre-implementation — no code exists to audit, consistent with `CLAUDE.md`'s spec table.
+
+**Category B finding (site chrome, never covered by spec 10):** better shape than expected. `Nav.tsx`/`.av-nav` already has a real mobile menu — `@media (max-width: 840px)` collapses links/coin-counter and reveals `.hamburger`, backed by actual `useState` toggle logic in `Nav.tsx`, not just decorative CSS. `GameDetail`, the catalog grids (`.mini-rail`, `.feature-grid`), and `app/salon/page.tsx` (`.podium`, `.stats-inner`, `.activity-grid`) all have explicit breakpoints in the 520–900px range. The one screen with **no confirmed breakpoint** is the auth form (`app/auth/page.tsx`) — not checked in enough depth this session to know if that's a real gap or a fine single-column layout that just never needed one; flagged as the top thing to check next since forms are where the classic mobile-Safari zoom-on-focus bug (input `font-size` under 16px) lives, and that bug is invisible to a static grep for `@media`.
+
+**Regression/drift note:** none — this is the first audit, nothing to compare against yet. Worth noting for future sessions: this audit was code-only (grep + read), not verified in an actual touch/narrow-viewport emulator. The "no horizontal scroll" and "tap targets ≥40px" claims in `references/resources/mobile/todo.md` are inferred from `1fr`/`repeat()`/`max-width:100%` CSS patterns, not observed — a real DevTools emulator pass is still owed before those get upgraded from "likely fine" to "confirmed."
+
+**Files touched:** created both `references/resources/mobile/todo.md` and this memory file (first run for both).
+
+**Next action recommended:** extend spec 10's pattern to Snake first (highest priority — it's the only routed-and-coded game still missing touch input, and unlike Arkanoid/Ranaria it needs no porting work first, only the CSS block + press/release + TouchControls mount). Second priority: audit the auth form specifically for input font-size and layout at 375px. Third: a real emulator pass over GameDetail/GameCard/salón to convert the "likely fine" breakpoint findings into confirmed ones.
