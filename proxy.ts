@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-const PUBLIC_GAMES = ["asteroids", "tetris"];
+const PUBLIC_GAMES = ["asteroids", "tetris", "ranaria"];
 
 function isProtectedPath(pathname: string) {
   const match = pathname.match(/^\/juegos\/([^/]+)\/jugar$/);
