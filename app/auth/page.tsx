@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { signIn, signInWithGoogle, signUp } from "./actions";
+import { signIn, signInWithGithub, signInWithGoogle, signUp } from "./actions";
 
 const initialState = { error: null, success: false };
 
@@ -153,9 +153,11 @@ export default function AuthPage() {
               ◆ GOOGLE
             </button>
           </form>
-          <button className="btn ghost" type="button">
-            ▣ GITHUB
-          </button>
+          <form action={signInWithGithub}>
+            <button className="btn ghost" type="submit" style={{ width: "100%" }}>
+              ▣ GITHUB
+            </button>
+          </form>
         </div>
 
         <div

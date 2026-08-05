@@ -104,3 +104,20 @@ export async function signInWithGoogle() {
 
   redirect(data.url);
 }
+
+export async function signInWithGithub() {
+  const origin = (await headers()).get("origin");
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "github",
+    options: {
+      redirectTo: `${origin}/auth/callback`,
+    },
+  });
+
+  if (error || !data.url) {
+    redirect("/auth");
+  }
+
+  redirect(data.url);
+}
